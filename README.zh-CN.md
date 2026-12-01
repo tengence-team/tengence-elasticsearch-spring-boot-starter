@@ -240,6 +240,10 @@ Starter 向业务代码呈现 8.x 兼容的 `SearchResponse`：
 
 `_count` 不是网关原生路由。1.1.0 会把它转换为 `_search size=1` 并读取 `hits.total`。网关不支持 `q` URL 参数，因此计数请求必须使用 DSL `query`。`terminate_after`、`min_score` 等计数专用参数不保证生效。
 
+### 不接管 Spring Data 仓储
+
+Spring Data Elasticsearch 的 Repository 不会使用本 Starter 创建的客户端。Starter 提供 `ElasticsearchClient` 供显式调用 `search` 和 `count`；Repository 与 `ElasticsearchOperations` 不在支持范围。
+
 ### 只读
 
 本 Starter 只面向检索，不提供写入、删除、索引管理接口。这些操作不在通智搜索 API 范围内。

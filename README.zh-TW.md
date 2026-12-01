@@ -240,6 +240,10 @@ Starter 向業務程式碼呈現 8.x 相容的 `SearchResponse`：
 
 `_count` 不是閘道原生路由。1.1.0 會將它轉換為 `_search size=1` 並讀取 `hits.total`。閘道不支援 `q` URL 參數，因此計數請求必須使用 DSL `query`。`terminate_after`、`min_score` 等計數專用參數不保證生效。
 
+### 不接管 Spring Data 儲存庫
+
+Spring Data Elasticsearch 的 Repository 不會使用本 Starter 建立的用戶端。Starter 提供 `ElasticsearchClient` 供顯式呼叫 `search` 與 `count`；Repository 與 `ElasticsearchOperations` 不在支援範圍。
+
 ### 唯讀
 
 本 Starter 只面向檢索，不提供寫入、刪除、索引管理介面。這些操作不在通智搜尋 API 範圍內。

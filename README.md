@@ -240,6 +240,10 @@ If you need multiple searches, call `client.search(...)` once per query and comb
 
 `_count` is not a native gateway route. Starter 1.1.0 converts it to `_search size=1` and reads `hits.total`. The `q` URL parameter is not supported by the gateway, so a count request must use a DSL `query`. Count-specific options such as `terminate_after` and `min_score` are not guaranteed to take effect.
 
+### Spring Data repositories are out of scope
+
+Spring Data Elasticsearch repositories are not wired to this client. The starter provides an `ElasticsearchClient` for explicit `search` and `count` calls; repository and `ElasticsearchOperations` support is out of scope.
+
 ### Read-only
 
 This starter is for search. It does not add write, delete, or index-management endpoints. Those operations are outside the Tengence Search API.
