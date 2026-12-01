@@ -2,7 +2,11 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-在 Spring Boot 應用程式中使用官方 Elasticsearch Java Client 存取**通智搜尋**。Starter 負責設定用戶端、調適閘道的回應與錯誤結構，並模擬 `_count`；你只需要提供服務位址與應用程式 API Key。
+在 Spring Boot 應用程式中使用官方 Elasticsearch Java Client 存取**通智搜尋**。
+
+如果使用官方 OpenSearch Java Client，請參閱 [通智 OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter)。兩套 Starter 的能力邊界與設定口徑一致。
+
+Starter 負責設定用戶端、調適閘道的回應與錯誤結構，並模擬 `_count`；你只需要提供服務位址與應用程式 API Key。
 
 **1.1.0** 版本支援唯讀檢索：
 
