@@ -92,7 +92,7 @@ public class ElasticsearchProperties {
         private boolean normalizeSearchResponse = true;
 
         /**
-         * Emulate {@code _count} with {@code _search size=1}.
+         * Support {@code _count}.
          */
         private boolean emulateCount = true;
 

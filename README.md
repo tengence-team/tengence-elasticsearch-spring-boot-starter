@@ -6,12 +6,12 @@ Use the official Elasticsearch Java client with **Tengence Search** in a Spring 
 
 If you use the official OpenSearch Java client, see the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter). Both starters share the same capability boundary and configuration conventions.
 
-The starter configures the client, adapts the gateway's response and error shapes to the 8.x client, and emulates `_count`. You provide the service URL and an application API key.
+The starter configures the client, adapts the gateway's response and error shapes to the 8.x client, and supports `_count`. You provide the service URL and an application API key.
 
 Version **1.1.0** supports read-only search:
 
 - `_search`
-- `_count` (emulated with `_search size=1`)
+- `_count`
 
 `_msearch` is **not supported** in 1.1.0. See [Limits](#limits).
 
@@ -27,7 +27,7 @@ Version **1.1.0** supports read-only search:
   - numeric `hits.total` becomes `{ "value": 96, "relation": "eq" }`
   - missing `took` is filled with `0`
   - missing `timed_out` is filled with `false`
-- Emulates `client.count()` with `POST /tengence/_search` and `"size": 1`.
+- Supports `client.count()`.
 - Converts the gateway's `{code, message, data}` error body into the Elasticsearch `{error, status}` shape, so errors surface as typed `ElasticsearchException`.
 - Applies connection and socket timeouts.
 - Does **not** add write, delete, or index-management APIs.
@@ -76,7 +76,6 @@ tengence:
     socket-timeout: 30000
     compat:
       normalize-search-response: true
-      emulate-count: true
 ```
 
 Set the key from the environment. Never commit it to a repository:
@@ -92,9 +91,8 @@ export TENGENCE_ELASTICSEARCH_API_KEY="sk-..."
 | `tengence.elasticsearch.connection-timeout` | `5000` | TCP connect timeout in milliseconds. |
 | `tengence.elasticsearch.socket-timeout` | `30000` | Socket/response timeout in milliseconds. |
 | `tengence.elasticsearch.compat.normalize-search-response` | `true` | Normalize `_search` responses for the 8.x client. |
-| `tengence.elasticsearch.compat.emulate-count` | `true` | Emulate `_count` with `_search size=1`. |
 
-The starter fails at startup when `uris` is empty or contains more than one address, the path has no `/v1/search` prefix, `api-key` is missing, or `emulate-count` is enabled while `normalize-search-response` is disabled.
+The starter fails at startup when `uris` is empty or contains more than one address, the path has no `/v1/search` prefix, or `api-key` is missing.
 
 Use `tengence.elasticsearch.*`, not Spring Boot's `spring.elasticsearch.*`. The starter creates its own internal low-level client and exposes the official `ElasticsearchClient` bean.
 
@@ -141,7 +139,7 @@ This is the same `client.search(request, Document.class)` call you would use aga
 
 ## Count
 
-`client.count()` is supported through a `_search size=1` request:
+`client.count()` is supported directly:
 
 ```java
 import co.elastic.clients.elasticsearch.core.CountRequest;
@@ -164,7 +162,7 @@ UnsupportedOperationException:
 Tengence Search does not support match_all count; please provide a query.
 ```
 
-The `q` parameter is also rejected. The emulation sends one `_search` request with `"size": 1` and reads `hits.total`. It does not send `_count`.
+The `q` parameter is also rejected. The starter returns the total number of matching documents.
 
 ## The index name is always `tengence`
 
@@ -232,13 +230,13 @@ Notes:
 
 ### `_msearch` is not supported
 
-The gateway does not expose `POST /tengence/_msearch`; it returns HTTP 404. Starter 1.1.0 rejects `_msearch` before sending a request instead of emulating it with multiple `_search` calls, because that would change the single-request, atomic semantics of `_msearch`.
+The gateway does not expose `POST /tengence/_msearch`; it returns HTTP 404. Starter 1.1.0 rejects `_msearch` before sending a request because the gateway does not provide that route.
 
 If you need multiple searches, call `client.search(...)` once per query and combine the results in your application.
 
-### `_count` is emulated
+### `_count` support
 
-`_count` is not a native gateway route. Starter 1.1.0 converts it to `_search size=1` and reads `hits.total`. The `q` URL parameter is not supported by the gateway, so a count request must use a DSL `query`. Count-specific options such as `terminate_after` and `min_score` are not guaranteed to take effect.
+`client.count()` returns the total number of matching documents. The `q` URL parameter is not supported by the gateway, so a count request must use a DSL `query`. Count-specific options such as `terminate_after` and `min_score` are not guaranteed to take effect.
 
 ### Spring Data repositories are out of scope
 

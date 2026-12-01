@@ -24,7 +24,7 @@ import java.util.concurrent.CompletableFuture;
  * <ul>
  *   <li>Normalizes {@code _search} responses: numeric {@code hits.total},
  *       missing {@code took} and missing {@code timed_out}.</li>
- *   <li>Emulates {@code _count} with a {@code _search size=1} request.</li>
+ *   <li>Supports {@code _count}.</li>
  *   <li>Converts the gateway's error body into the Elasticsearch error shape.</li>
  *   <li>Rejects {@code _msearch}, which the gateway does not expose.</li>
  * </ul>

@@ -6,12 +6,12 @@
 
 如果使用官方 OpenSearch Java Client，请参阅 [通智 OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter)。两套 Starter 的能力边界和配置口径一致。
 
-Starter 负责配置客户端、适配网关的响应与错误结构，并模拟 `_count`；你只需要提供服务地址和应用 API Key。
+Starter 负责配置客户端、适配网关的响应与错误结构，并支持 `_count`；你只需要提供服务地址和应用 API Key。
 
 **1.1.0** 版本支持只读检索：
 
 - `_search`
-- `_count`（通过 `_search size=1` 模拟）
+- `_count`
 
 1.1.0 **不支持** `_msearch`，详见[限制](#限制)。
 
@@ -27,7 +27,7 @@ Starter 负责配置客户端、适配网关的响应与错误结构，并模拟
   - 数字型 `hits.total` 转为 `{ "value": 96, "relation": "eq" }`
   - 缺失的 `took` 补为 `0`
   - 缺失的 `timed_out` 补为 `false`
-- 用 `POST /tengence/_search` 加 `"size": 1` 模拟 `client.count()`。
+- 支持 `client.count()`。
 - 把网关的 `{code, message, data}` 错误体转换为 Elasticsearch 的 `{error, status}` 结构，错误最终以带类型的 `ElasticsearchException` 抛出。
 - 应用连接超时和读取超时。
 - **不提供**写入、删除、索引管理等接口。
@@ -76,7 +76,6 @@ tengence:
     socket-timeout: 30000
     compat:
       normalize-search-response: true
-      emulate-count: true
 ```
 
 通过环境变量传入 Key，不要提交到代码仓库：
@@ -92,9 +91,8 @@ export TENGENCE_ELASTICSEARCH_API_KEY="sk-..."
 | `tengence.elasticsearch.connection-timeout` | `5000` | TCP 连接超时，单位毫秒。 |
 | `tengence.elasticsearch.socket-timeout` | `30000` | 读取超时，单位毫秒。 |
 | `tengence.elasticsearch.compat.normalize-search-response` | `true` | 为 8.x 客户端归一化 `_search` 响应。 |
-| `tengence.elasticsearch.compat.emulate-count` | `true` | 用 `_search size=1` 模拟 `_count`。 |
 
-以下情况会在启动时失败：`uris` 为空或配置了多个地址、路径缺少 `/v1/search` 前缀、`api-key` 缺失，或者关闭了 `normalize-search-response` 却启用了 `emulate-count`。
+以下情况会在启动时失败：`uris` 为空或配置了多个地址、路径缺少 `/v1/search` 前缀、`api-key` 缺失。
 
 请使用 `tengence.elasticsearch.*`，不要使用 Spring Boot 的 `spring.elasticsearch.*`。Starter 会创建内部底层客户端，并暴露官方 `ElasticsearchClient` Bean。
 
@@ -141,7 +139,7 @@ public class SearchService {
 
 ## 计数
 
-`client.count()` 通过 `_search size=1` 请求支持：
+`client.count()` 可直接调用：
 
 ```java
 import co.elastic.clients.elasticsearch.core.CountRequest;
@@ -164,7 +162,7 @@ UnsupportedOperationException:
 Tengence Search does not support match_all count; please provide a query.
 ```
 
-`q` 参数同样会被拒绝。模拟过程只发送一次 `_search` 请求并设置 `"size": 1`，读取 `hits.total`，不会发送 `_count`。
+`q` 参数同样会被拒绝。Starter 返回匹配文档总数。
 
 ## 索引名固定为 `tengence`
 
@@ -232,13 +230,13 @@ Starter 向业务代码呈现 8.x 兼容的 `SearchResponse`：
 
 ### 不支持 `_msearch`
 
-网关没有 `POST /tengence/_msearch` 路由，会返回 HTTP 404。1.1.0 在发送请求前直接拒绝 `_msearch`，不会用多次 `_search` 模拟，因为那会改变 `_msearch` 的单请求、原子语义。
+网关没有 `POST /tengence/_msearch` 路由，会返回 HTTP 404。1.1.0 在发送请求前直接拒绝 `_msearch`，因为网关没有该路由。
 
 如果需要多个检索，请逐个调用 `client.search(...)`，在应用中合并结果。
 
-### `_count` 是模拟的
+### `_count` 支持
 
-`_count` 不是网关原生路由。1.1.0 会把它转换为 `_search size=1` 并读取 `hits.total`。网关不支持 `q` URL 参数，因此计数请求必须使用 DSL `query`。`terminate_after`、`min_score` 等计数专用参数不保证生效。
+`client.count()` 返回匹配文档总数。网关不支持 `q` URL 参数，因此计数请求必须使用 DSL `query`。`terminate_after`、`min_score` 等计数专用参数不保证生效。
 
 ### 不接管 Spring Data 仓储
 
