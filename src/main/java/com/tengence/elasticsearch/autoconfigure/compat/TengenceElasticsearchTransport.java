@@ -14,6 +14,8 @@ import co.elastic.clients.transport.TransportOptions;
 import co.elastic.clients.transport.endpoints.DelegatingJsonEndpoint;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
@@ -119,6 +121,15 @@ public final class TengenceElasticsearchTransport implements ElasticsearchTransp
                 && endpoint.requestUrl(request).endsWith("/_search");
 
         return new DelegatingJsonEndpoint<>(jsonEndpoint) {
+            @Override
+            public Map<String, String> queryParameters(RequestT request) {
+                Map<String, String> parameters = new HashMap<>(jsonEndpoint.queryParameters(request));
+                if (search) {
+                    parameters.put("typed_keys", "true");
+                }
+                return parameters;
+            }
+
             @Override
             public JsonpDeserializer<ResponseT> responseDeserializer() {
                 JsonpDeserializer<ResponseT> original = jsonEndpoint.responseDeserializer();

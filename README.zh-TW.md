@@ -8,12 +8,12 @@
 
 Starter 負責設定用戶端、調適閘道的回應與錯誤結構，並支援 `_count`；你只需要提供服務位址與應用程式 API Key。
 
-**1.1.0** 版本支援唯讀檢索：
+**1.1.1** 版本支援唯讀檢索：
 
 - `_search`
 - `_count`
 
-1.1.0 **不支援** `_msearch`，詳見[限制](#限制)。
+1.1.1 **不支援** `_msearch`，詳見[限制](#限制)。
 
 ## Starter 做了什麼
 
@@ -51,14 +51,14 @@ Maven：
 <dependency>
   <groupId>com.tengence</groupId>
   <artifactId>tengence-elasticsearch-spring-boot-starter</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
 </dependency>
 ```
 
 Gradle：
 
 ```groovy
-implementation 'com.tengence:tengence-elasticsearch-spring-boot-starter:1.1.0'
+implementation 'com.tengence:tengence-elasticsearch-spring-boot-starter:1.1.1'
 ```
 
 Starter 會引入 `elasticsearch-java` 8.18.8、`elasticsearch-rest-client`、Jackson 和 JSON-P 實作。
@@ -155,14 +155,7 @@ CountResponse response = client.count(request);
 long total = response.count();
 ```
 
-計數請求必須包含 DSL `query`。沒有查詢條件時會拋出：
-
-```text
-UnsupportedOperationException:
-Tengence Search does not support match_all count; please provide a query.
-```
-
-`q` 參數同樣會被拒絕。Starter 回傳符合文件總數。
+計數請求可以包含 DSL `query`；省略時 Starter 會自動送出 `match_all`，與原生 Elasticsearch 的無條件計數一致。`q` 參數不支援。Starter 回傳符合文件總數。
 
 ## 索引名稱固定為 `tengence`
 
@@ -178,10 +171,11 @@ API Key 決定查詢哪個應用程式的資料。不要嘗試指定實體索引
 
 支援：
 
-- 標準 Elasticsearch DSL 的 `query`
+- 標準 Elasticsearch DSL 的 `query`，包括 `match_all`、`exists`、複合查詢、script 與 function_score
 - `from` 和 `size`
 - `sort`
 - `_source`
+- 聚合與 `post_filter`；Starter 會自動攜帶 `typed_keys=true`，確保官方用戶端能解析帶類型前綴的聚合鍵
 - `client.search(...)`
 - `client.count(...)`
 - 同步與非同步用戶端
@@ -190,10 +184,8 @@ API Key 決定查詢哪個應用程式的資料。不要嘗試指定實體索引
 
 - 寫入、更新、刪除、批次寫入和索引管理介面
 - `_msearch`
-- `match_all` 和 `exists` 查詢（閘道回傳 HTTP 500）
 - `q` URL 參數
-- 聚合、scroll/PIT 等其他進階檢索能力
-- 不帶 `query` 的計數
+- scroll/PIT 等其他進階檢索能力
 
 ## 回應結構
 
@@ -230,13 +222,13 @@ Starter 向業務程式碼呈現 8.x 相容的 `SearchResponse`：
 
 ### 不支援 `_msearch`
 
-閘道沒有 `POST /tengence/_msearch` 路由，會回傳 HTTP 404。1.1.0 在送出請求前直接拒絕 `_msearch`，因為閘道沒有該路由。
+閘道沒有 `POST /tengence/_msearch` 路由，會回傳 HTTP 404。1.1.1 在送出請求前直接拒絕 `_msearch`，因為閘道沒有該路由。
 
 如果需要多個檢索，請逐一呼叫 `client.search(...)`，在應用程式中合併結果。
 
 ### `_count` 支援
 
-`client.count()` 回傳符合文件總數。閘道不支援 `q` URL 參數，因此計數請求必須使用 DSL `query`。`terminate_after`、`min_score` 等計數專用參數不保證生效。
+`client.count()` 回傳符合文件總數。請求沒有 DSL `query` 時，Starter 自動使用 `match_all`。`q` URL 參數不支援。`terminate_after`、`min_score` 等計數專用參數不保證生效。
 
 ### 不接管 Spring Data 儲存庫
 
@@ -255,8 +247,6 @@ Spring Data Elasticsearch 的 Repository 不會使用本 Starter 建立的用戶
 | 情境 | 行為 |
 | --- | --- |
 | API Key 缺少或無效 | 閘道回傳 HTTP 401。Starter 轉換錯誤體後，用戶端拋出 `ElasticsearchException`，其中包含 `API_KEY_INVALID` 等閘道錯誤碼。 |
-| `match_all` 查詢 | 閘道回傳 HTTP 500 `RECALL_SEARCH_FAILED`，以 `ElasticsearchException` 拋出。 |
-| 計數不帶 `query` | 在送出請求前拋出 `UnsupportedOperationException`。 |
 | 計數使用 `q` 參數 | 在送出請求前拋出 `UnsupportedOperationException`。 |
 | `_msearch` | 在送出請求前拋出 `UnsupportedOperationException`。 |
 

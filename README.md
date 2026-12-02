@@ -8,12 +8,12 @@ If you use the official OpenSearch Java client, see the [Tengence OpenSearch Spr
 
 The starter configures the client, adapts the gateway's response and error shapes to the 8.x client, and supports `_count`. You provide the service URL and an application API key.
 
-Version **1.1.0** supports read-only search:
+Version **1.1.1** supports read-only search:
 
 - `_search`
 - `_count`
 
-`_msearch` is **not supported** in 1.1.0. See [Limits](#limits).
+`_msearch` is **not supported** in 1.1.1. See [Limits](#limits).
 
 ## What this starter does
 
@@ -51,14 +51,14 @@ Maven:
 <dependency>
   <groupId>com.tengence</groupId>
   <artifactId>tengence-elasticsearch-spring-boot-starter</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'com.tengence:tengence-elasticsearch-spring-boot-starter:1.1.0'
+implementation 'com.tengence:tengence-elasticsearch-spring-boot-starter:1.1.1'
 ```
 
 The starter brings in `elasticsearch-java` 8.18.8, `elasticsearch-rest-client`, Jackson, and a JSON-P implementation.
@@ -155,14 +155,7 @@ CountResponse response = client.count(request);
 long total = response.count();
 ```
 
-A count request must contain a DSL `query`. A request without one throws:
-
-```text
-UnsupportedOperationException:
-Tengence Search does not support match_all count; please provide a query.
-```
-
-The `q` parameter is also rejected. The starter returns the total number of matching documents.
+A count request may contain a DSL `query`. When it is omitted, the starter sends `match_all`, so an unscoped count works the same way as it does against Elasticsearch. The `q` parameter is not supported. The starter returns the total number of matching documents.
 
 ## The index name is always `tengence`
 
@@ -178,10 +171,11 @@ The API key determines which application's data is queried. Do not try to addres
 
 Supported:
 
-- `query` with the standard Elasticsearch DSL
+- `query` with the standard Elasticsearch DSL, including `match_all`, `exists`, compound, script and function-score queries
 - `from` and `size`
 - `sort`
 - `_source`
+- aggregations and `post_filter`; the starter sends `typed_keys=true` so the official client can parse typed aggregation keys
 - `client.search(...)`
 - `client.count(...)`
 - synchronous and asynchronous clients
@@ -190,10 +184,8 @@ Not supported:
 
 - index, update, delete, bulk, and index-management APIs
 - `_msearch`
-- `match_all` and `exists` queries (the gateway returns HTTP 500)
 - the `q` URL parameter
-- aggregations, scroll/PIT, and other advanced search features
-- count without `query`
+- scroll/PIT and other advanced search features
 
 ## Response shape
 
@@ -230,13 +222,13 @@ Notes:
 
 ### `_msearch` is not supported
 
-The gateway does not expose `POST /tengence/_msearch`; it returns HTTP 404. Starter 1.1.0 rejects `_msearch` before sending a request because the gateway does not provide that route.
+The gateway does not expose `POST /tengence/_msearch`; it returns HTTP 404. Starter 1.1.1 rejects `_msearch` before sending a request because the gateway does not provide that route.
 
 If you need multiple searches, call `client.search(...)` once per query and combine the results in your application.
 
 ### `_count` support
 
-`client.count()` returns the total number of matching documents. The `q` URL parameter is not supported by the gateway, so a count request must use a DSL `query`. Count-specific options such as `terminate_after` and `min_score` are not guaranteed to take effect.
+`client.count()` returns the total number of matching documents. If the request has no DSL `query`, the starter sends `match_all`. The `q` URL parameter is not supported. Count-specific options such as `terminate_after` and `min_score` are not guaranteed to take effect.
 
 ### Spring Data repositories are out of scope
 
@@ -255,8 +247,6 @@ If your application already defines its own `ElasticsearchClient` bean, the star
 | Situation | Behavior |
 | --- | --- |
 | Missing or invalid API key | Gateway returns HTTP 401. The starter converts the body, and the client throws `ElasticsearchException` with the gateway code such as `API_KEY_INVALID`. |
-| `match_all` query | Gateway returns HTTP 500 `RECALL_SEARCH_FAILED`; surfaced as `ElasticsearchException`. |
-| Count without `query` | Throws `UnsupportedOperationException` before sending a request. |
 | `q` parameter for count | Throws `UnsupportedOperationException` before sending a request. |
 | `_msearch` | Throws `UnsupportedOperationException` before sending a request. |
 
