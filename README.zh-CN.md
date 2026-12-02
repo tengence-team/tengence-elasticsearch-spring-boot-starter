@@ -6,7 +6,7 @@
 
 如果使用官方 OpenSearch Java Client，请参阅 [通智 OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter)。两套 Starter 的能力边界和配置口径一致。
 
-Starter 负责配置客户端、适配网关的响应与错误结构，并支持 `_count`；你只需要提供服务地址和应用 API Key。
+Starter 负责配置客户端、适配服务的响应与错误结构，并支持 `_count`；你只需要提供服务地址和应用 API Key。
 
 **1.1.1** 版本支持只读检索：
 
@@ -20,15 +20,15 @@ Starter 负责配置客户端、适配网关的响应与错误结构，并支持
 - 基于 `elasticsearch-java` 8.18.8 自动配置官方 `co.elastic.clients.elasticsearch.ElasticsearchClient`。
 - 默认地址为 `https://api.tengence.com/v1/search`。
 - 在每个请求上添加 `Authorization: Bearer <key>`。
-- 使用通智网关要求的 `/v1/search` 路径前缀。
-- 把 Elasticsearch 专用媒体类型改写为 `application/json`，这是网关唯一接受的内容类型。
+- 使用要求的 `/v1/search` 路径前缀。
+- 把 Elasticsearch 专用媒体类型改写为 `application/json`。
 - 补充官方 8.x 客户端强制校验的 `X-Elastic-Product: Elasticsearch` 响应头。
 - 把 OpenSearch 1.x 风格的 `_search` 响应归一化为 8.x 客户端可解析的结构：
   - 数字型 `hits.total` 转为 `{ "value": 96, "relation": "eq" }`
   - 缺失的 `took` 补为 `0`
   - 缺失的 `timed_out` 补为 `false`
 - 支持 `client.count()`。
-- 把网关的 `{code, message, data}` 错误体转换为 Elasticsearch 的 `{error, status}` 结构，错误最终以带类型的 `ElasticsearchException` 抛出。
+- 把 `{code, message, data}` 错误体转换为 Elasticsearch 的 `{error, status}` 结构，错误最终以带类型的 `ElasticsearchException` 抛出。
 - 应用连接超时和读取超时。
 - **不提供**写入、删除、索引管理等接口。
 
@@ -86,7 +86,7 @@ export TENGENCE_ELASTICSEARCH_API_KEY="sk-..."
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `tengence.elasticsearch.uris` | `https://api.tengence.com/v1/search` | 通智搜索网关地址。只支持一个地址，且路径必须包含完整的 `/v1/search` 前缀。 |
+| `tengence.elasticsearch.uris` | `https://api.tengence.com/v1/search` | 通智搜索服务地址。只支持一个地址，且路径必须包含完整的 `/v1/search` 前缀。 |
 | `tengence.elasticsearch.api-key` | 必填 | 应用 API Key，以 Bearer Token 发送。 |
 | `tengence.elasticsearch.connection-timeout` | `5000` | TCP 连接超时，单位毫秒。 |
 | `tengence.elasticsearch.socket-timeout` | `30000` | 读取超时，单位毫秒。 |
@@ -135,7 +135,7 @@ public class SearchService {
 }
 ```
 
-这与访问标准 Elasticsearch 集群时的 `client.search(request, Document.class)` 完全一致。网关请求头和响应结构由 Starter 在客户端解析前处理。
+这与访问标准 Elasticsearch 集群时的 `client.search(request, Document.class)` 完全一致。请求头和响应结构由 Starter 在客户端解析前处理。
 
 ## 计数
 
@@ -184,7 +184,7 @@ API Key 决定查询哪个应用的数据。不要尝试指定物理索引名或
 
 - 写入、更新、删除、批量写入和索引管理接口
 - `_msearch`
-- `q` URL 参数
+- `q` URL 参数（发送前抛出 `IllegalArgumentException`）
 - scroll/PIT 等其他高级检索能力
 
 ## 响应结构
@@ -213,16 +213,16 @@ Starter 向业务代码呈现 8.x 兼容的 `SearchResponse`：
 
 说明：
 
-- `took` 固定补为 `0`，不是网关的真实耗时。
-- `timed_out` 固定补为 `false`，网关不返回该字段。
+- `took` 固定补为 `0`，不是真实耗时。
+- `timed_out` 固定补为 `false`，响应不包含该字段。
 - 数字型 `hits.total` 会转为带 `"relation": "eq"` 的对象。
-- 网关的其他字段原样透传。
+- 其他响应字段原样透传。
 
 ## 限制
 
 ### 不支持 `_msearch`
 
-网关没有 `POST /tengence/_msearch` 路由，会返回 HTTP 404。1.1.1 在发送请求前直接拒绝 `_msearch`，因为网关没有该路由。
+1.1.1 在发送请求前直接拒绝 `_msearch`。
 
 如果需要多个检索，请逐个调用 `client.search(...)`，在应用中合并结果。
 
@@ -246,22 +246,22 @@ Spring Data Elasticsearch 的 Repository 不会使用本 Starter 创建的客户
 
 | 场景 | 行为 |
 | --- | --- |
-| API Key 缺失或无效 | 网关返回 HTTP 401。Starter 转换错误体后，客户端抛出 `ElasticsearchException`，其中包含 `API_KEY_INVALID` 等网关错误码。 |
-| 计数使用 `q` 参数 | 在发送请求前抛出 `UnsupportedOperationException`。 |
+| API Key 缺失或无效 | 服务返回 HTTP 401。Starter 转换错误体后，客户端抛出 `ElasticsearchException`，其中包含 `API_KEY_INVALID` 等服务错误码。 |
+| 搜索或计数使用 `q` 参数 | 在发送请求前抛出 `IllegalArgumentException`。 |
 | `_msearch` | 在发送请求前抛出 `UnsupportedOperationException`。 |
 
 ## 生产建议
 
 - 把 API Key 放在密钥管理服务或环境变量中，不要写入代码仓库。
 - 每个应用使用独立的 API Key，便于归因用量。
-- 把 `took = 0` 视为兼容值，不要当作延迟指标。请在自己的 HTTP 客户端或网关侧测量延迟。
+- 把 `took = 0` 视为兼容值，不要当作延迟指标。请在客户端或服务端测量延迟。
 - 业务代码优先使用 `client.search(...)` 和 `client.count(...)`。`client.generic()` 仍可使用，但会绕过强类型响应处理。
-- 在网关提供原生路由前，不要依赖 `_msearch`。
+- 不要依赖 `_msearch`，本 Starter 不支持。
 - 本 Starter 不覆盖 Spring Data Elasticsearch Repository，只面向官方 `ElasticsearchClient` 的直接使用。
 
 ## 可运行示例
 
-完整示例见 [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example)，包含 **33 个 `/documents/` 下的接口**，覆盖全文、词项、复合、打分、分页、高亮和聚合查询。可先从 `/documents/count-all` 和 `/documents/search` 开始。
+完整示例见 [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example)，包含 **33 个 `/demo/documents/` 下的接口**，覆盖全文、词项、复合、打分、分页、高亮和聚合查询。这些是示例应用的路由，不是 Elasticsearch/OpenSearch 原生接口。可先从 `/demo/documents/count-all` 和 `/demo/documents/search` 开始。
 
 控制器和服务实现见 [`DocumentSearchController.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchController.java) 与 [`DocumentSearchService.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchService.java)，业务代码只使用官方 Elasticsearch import。
 

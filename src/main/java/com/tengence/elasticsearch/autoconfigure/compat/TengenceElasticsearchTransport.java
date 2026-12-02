@@ -20,15 +20,15 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Transport decorator that adapts the Tengence Search gateway to the official
+ * Transport decorator that adapts Tengence Search responses to the official
  * Elasticsearch Java client 8.x.
  *
  * <ul>
  *   <li>Normalizes {@code _search} responses: numeric {@code hits.total},
  *       missing {@code took} and missing {@code timed_out}.</li>
  *   <li>Supports {@code _count}.</li>
- *   <li>Converts the gateway's error body into the Elasticsearch error shape.</li>
- *   <li>Rejects {@code _msearch}, which the gateway does not expose.</li>
+ *   <li>Converts error bodies into the Elasticsearch error shape.</li>
+ *   <li>Rejects {@code _msearch}, which is not supported.</li>
  * </ul>
  */
 public final class TengenceElasticsearchTransport implements ElasticsearchTransport {
@@ -58,6 +58,7 @@ public final class TengenceElasticsearchTransport implements ElasticsearchTransp
             TransportOptions options) throws IOException {
 
         rejectMsearch(request, endpoint);
+        QueryParameterSupport.rejectQ(endpoint.queryParameters(request));
         if (emulateCount && request instanceof CountRequest countRequest) {
             return cast(performCount(countRequest, options));
         }
@@ -71,6 +72,7 @@ public final class TengenceElasticsearchTransport implements ElasticsearchTransp
             TransportOptions options) {
 
         rejectMsearch(request, endpoint);
+        QueryParameterSupport.rejectQ(endpoint.queryParameters(request));
         if (emulateCount && request instanceof CountRequest countRequest) {
             SearchRequest searchRequest = CountEmulator.toSearchRequest(countRequest, defaultIndex);
             CompletableFuture<SearchResponse<JsonData>> future = performRequestAsync(

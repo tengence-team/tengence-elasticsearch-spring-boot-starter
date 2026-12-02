@@ -6,7 +6,7 @@ Use the official Elasticsearch Java client with **Tengence Search** in a Spring 
 
 If you use the official OpenSearch Java client, see the [Tengence OpenSearch Spring Boot Starter](https://github.com/tengence-team/tengence-opensearch-spring-boot-starter). Both starters share the same capability boundary and configuration conventions.
 
-The starter configures the client, adapts the gateway's response and error shapes to the 8.x client, and supports `_count`. You provide the service URL and an application API key.
+The starter configures the client, adapts the service's response and error shapes to the 8.x client, and supports `_count`. You provide the service URL and an application API key.
 
 Version **1.1.1** supports read-only search:
 
@@ -20,15 +20,15 @@ Version **1.1.1** supports read-only search:
 - Auto-configures an official `co.elastic.clients.elasticsearch.ElasticsearchClient` bean using `elasticsearch-java` 8.18.8.
 - Uses `https://api.tengence.com/v1/search` as the default endpoint.
 - Adds the API key as `Authorization: Bearer <key>` on every request.
-- Applies the `/v1/search` path prefix expected by the Tengence gateway.
-- Rewrites the Elasticsearch vendor media types to `application/json`, which is the only content type the gateway accepts.
+- Applies the required `/v1/search` path prefix.
+- Rewrites the Elasticsearch vendor media types to `application/json`.
 - Adds the `X-Elastic-Product: Elasticsearch` response header required by the official 8.x client.
 - Normalizes `_search` responses returned in OpenSearch 1.x style:
   - numeric `hits.total` becomes `{ "value": 96, "relation": "eq" }`
   - missing `took` is filled with `0`
   - missing `timed_out` is filled with `false`
 - Supports `client.count()`.
-- Converts the gateway's `{code, message, data}` error body into the Elasticsearch `{error, status}` shape, so errors surface as typed `ElasticsearchException`.
+- Converts `{code, message, data}` error bodies into the Elasticsearch `{error, status}` shape, so errors surface as typed `ElasticsearchException`.
 - Applies connection and socket timeouts.
 - Does **not** add write, delete, or index-management APIs.
 
@@ -86,7 +86,7 @@ export TENGENCE_ELASTICSEARCH_API_KEY="sk-..."
 
 | Property | Default | Description |
 | --- | --- | --- |
-| `tengence.elasticsearch.uris` | `https://api.tengence.com/v1/search` | Tengence Search gateway URL. Exactly one URI is supported, and the path must contain the complete `/v1/search` prefix. |
+| `tengence.elasticsearch.uris` | `https://api.tengence.com/v1/search` | Tengence Search service URL. Exactly one URI is supported, and the path must contain the complete `/v1/search` prefix. |
 | `tengence.elasticsearch.api-key` | required | Application API key. Sent as a Bearer token. |
 | `tengence.elasticsearch.connection-timeout` | `5000` | TCP connect timeout in milliseconds. |
 | `tengence.elasticsearch.socket-timeout` | `30000` | Socket/response timeout in milliseconds. |
@@ -135,7 +135,7 @@ public class SearchService {
 }
 ```
 
-This is the same `client.search(request, Document.class)` call you would use against a standard Elasticsearch cluster. The starter handles the gateway request headers and response shape before the client parses it.
+This is the same `client.search(request, Document.class)` call you would use against a standard Elasticsearch cluster. The starter handles request headers and response adaptation before the client parses it.
 
 ## Count
 
@@ -184,7 +184,7 @@ Not supported:
 
 - index, update, delete, bulk, and index-management APIs
 - `_msearch`
-- the `q` URL parameter
+- the `q` URL parameter (throws `IllegalArgumentException` before sending)
 - scroll/PIT and other advanced search features
 
 ## Response shape
@@ -213,16 +213,16 @@ The starter presents an 8.x-compatible `SearchResponse`:
 
 Notes:
 
-- `took` is synthesized as `0`; it is not the gateway's real execution time.
-- `timed_out` is synthesized as `false`; the gateway does not return this field.
+- `took` is synthesized as `0`; it is not the real execution time.
+- `timed_out` is synthesized as `false`; the response does not include this field.
 - Numeric `hits.total` is converted to an object with `"relation": "eq"`.
-- Other gateway fields are passed through.
+- Other response fields are passed through.
 
 ## Limits
 
 ### `_msearch` is not supported
 
-The gateway does not expose `POST /tengence/_msearch`; it returns HTTP 404. Starter 1.1.1 rejects `_msearch` before sending a request because the gateway does not provide that route.
+Starter 1.1.1 rejects `_msearch` before sending a request.
 
 If you need multiple searches, call `client.search(...)` once per query and combine the results in your application.
 
@@ -246,22 +246,22 @@ If your application already defines its own `ElasticsearchClient` bean, the star
 
 | Situation | Behavior |
 | --- | --- |
-| Missing or invalid API key | Gateway returns HTTP 401. The starter converts the body, and the client throws `ElasticsearchException` with the gateway code such as `API_KEY_INVALID`. |
-| `q` parameter for count | Throws `UnsupportedOperationException` before sending a request. |
+| Missing or invalid API key | Service returns HTTP 401. The starter converts the body, and the client throws `ElasticsearchException` with the service code such as `API_KEY_INVALID`. |
+| `q` on search or count | Throws `IllegalArgumentException` before sending a request. |
 | `_msearch` | Throws `UnsupportedOperationException` before sending a request. |
 
 ## Production notes
 
 - Keep the API key in a secret manager or environment variable. Do not put it in source control.
 - Use one API key per application so usage can be attributed correctly.
-- Treat `took = 0` as a compatibility value, not as a latency metric. Measure latency at your own HTTP client or gateway.
+- Treat `took = 0` as a compatibility value, not as a latency metric. Measure latency in your client or server.
 - Prefer `client.search(...)` and `client.count(...)` in business code. `client.generic()` still works but bypasses typed response handling.
-- Do not depend on `_msearch` until a native gateway route is available.
+- Do not depend on `_msearch`; it is not supported by this starter.
 - The starter does not cover Spring Data Elasticsearch repositories; it targets direct use of the official `ElasticsearchClient`.
 
 ## Runnable example
 
-See [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example) for a complete Spring Boot application with **33 endpoints under `/documents/`**, covering full-text, term-level, compound, scoring, pagination, highlighting and aggregation queries. Start with `/documents/count-all` and `/documents/search`.
+See [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example) for a complete Spring Boot application with **33 endpoints under `/demo/documents/`**, covering full-text, term-level, compound, scoring, pagination, highlighting and aggregation queries. These are demo application routes, not Elasticsearch/OpenSearch native APIs. Start with `/demo/documents/count-all` and `/demo/documents/search`.
 
 The controller and service are in [`DocumentSearchController.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchController.java) and [`DocumentSearchService.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchService.java). The business code uses only official Elasticsearch imports.
 

@@ -9,10 +9,10 @@ import jakarta.json.JsonObjectBuilder;
 import jakarta.json.JsonValue;
 
 /**
- * Normalizes the Tengence Search gateway's OpenSearch-style response into the
+ * Normalizes the Tengence Search's OpenSearch-style response into the
  * shape expected by the official Elasticsearch Java client 8.x.
  *
- * <p>The gateway returns {@code hits.total} as a number and omits
+ * <p>The response returns {@code hits.total} as a number and omits
  * {@code took} and {@code timed_out}. The Elasticsearch client requires
  * {@code hits.total} to be an object and both top-level fields to be present.</p>
  */

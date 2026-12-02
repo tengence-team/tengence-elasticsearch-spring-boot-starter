@@ -101,7 +101,7 @@ public class TengenceElasticsearchAutoConfiguration {
     private static HttpAsyncClientBuilder configureHttpClient(HttpAsyncClientBuilder builder) {
         return builder
                 .addInterceptorLast((org.apache.http.HttpRequestInterceptor) (request, context) -> {
-                    // The gateway only accepts application/json. The official
+                    // Requests use application/json. The official
                     // Elasticsearch client sends vendor media types by default.
                     request.setHeader("Accept", "application/json");
                     request.setHeader("Content-Type", "application/json");

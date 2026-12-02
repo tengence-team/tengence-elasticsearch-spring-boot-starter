@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ElasticsearchProperties {
 
     /**
-     * Index used by the Tengence Search gateway.
+     * Index used by Tengence Search.
      */
     public static final String DEFAULT_INDEX = "tengence";
 
@@ -36,7 +36,7 @@ public class ElasticsearchProperties {
     private int socketTimeout = 30000;
 
     /**
-     * Compatibility switches for the gateway's response format.
+     * Compatibility switches for the response format.
      */
     private Compat compat = new Compat();
 
@@ -86,7 +86,7 @@ public class ElasticsearchProperties {
     public static class Compat {
 
         /**
-         * Normalize the gateway's OpenSearch-style search response into the
+         * Normalize the OpenSearch-style search response into the
          * shape expected by the official Elasticsearch Java client.
          */
         private boolean normalizeSearchResponse = true;
