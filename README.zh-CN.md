@@ -261,7 +261,9 @@ Spring Data Elasticsearch 的 Repository 不会使用本 Starter 创建的客户
 
 ## 可运行示例
 
-完整示例见 [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example)，包含 `/search` 和 `/count` 两个接口，业务代码只使用官方 Elasticsearch import。
+完整示例见 [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example)，包含 **33 个 `/documents/` 下的接口**，覆盖全文、词项、复合、打分、分页、高亮和聚合查询。可先从 `/documents/count-all` 和 `/documents/search` 开始。
+
+控制器和服务实现见 [`DocumentSearchController.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchController.java) 与 [`DocumentSearchService.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchService.java)，业务代码只使用官方 Elasticsearch import。
 
 ## License
 

@@ -261,7 +261,9 @@ If your application already defines its own `ElasticsearchClient` bean, the star
 
 ## Runnable example
 
-See [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example) for a Spring Boot application with `/search` and `/count` endpoints. The example uses only official Elasticsearch imports.
+See [tengence-elasticsearch-example](https://github.com/tengence-team/tengence-elasticsearch-example) for a complete Spring Boot application with **33 endpoints under `/documents/`**, covering full-text, term-level, compound, scoring, pagination, highlighting and aggregation queries. Start with `/documents/count-all` and `/documents/search`.
+
+The controller and service are in [`DocumentSearchController.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchController.java) and [`DocumentSearchService.java`](https://github.com/tengence-team/tengence-elasticsearch-example/blob/main/src/main/java/com/tengence/example/document/DocumentSearchService.java). The business code uses only official Elasticsearch imports.
 
 ## License
 
